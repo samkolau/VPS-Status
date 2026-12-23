@@ -38,14 +38,19 @@ if ! getent group www-data >/dev/null; then
   die "The www-data group is missing; this installer expects Debian/Ubuntu Apache."
 fi
 
+if ! getent group vps-status >/dev/null; then
+  groupadd --system vps-status
+fi
 if ! id vps-status >/dev/null 2>&1; then
-  useradd --system --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin --gid www-data vps-status
+  useradd --system --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin --gid vps-status --groups www-data vps-status
+else
+  usermod --gid vps-status --append --groups www-data vps-status
 fi
 
 install -d -o root -g root -m 0755 "$APP_DIR"
 install -d -o root -g vps-status -m 0750 "$CONFIG_DIR"
 install -d -o vps-status -g vps-status -m 0700 "$STATE_DIR"
-install -d -o vps-status -g www-data -m 0750 "$PUBLIC_DIR"
+install -d -o vps-status -g www-data -m 2750 "$PUBLIC_DIR"
 install -d -o root -g root -m 0755 "$WEB_DIR"
 
 install -o root -g root -m 0644 "$PROJECT_ROOT/collector/collector.py" "$APP_DIR/collector.py"
