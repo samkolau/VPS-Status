@@ -9,6 +9,7 @@ A lightweight, read-only VPS monitoring agent and static dashboard for Linux ser
 - Optional cloud-provider integrations (OCI first).
 - Static Apache dashboard; no PHP, Nginx, public control API, or Docker socket exposed to the web server.
 - Multiple VPS can run the same agent independently. A future central view can aggregate sanitized data from multiple agents.
+- Extensible dashboard localization, with Simplified Chinese as the default and English available.
 
 ## Current status
 
@@ -21,8 +22,15 @@ The initial version focuses on local host metrics:
 - Network RX/TX counters and calculated rates
 - Uptime, kernel, architecture, hostname
 - Atomic JSON publishing
+- Chinese/English dashboard language switching with locale JSON files
 
 Docker, long-term traffic accounting, alerts, OCI account-wide inventory/costs, and multi-node aggregation are planned modules and are not yet implemented.
+
+## Dashboard languages
+
+The dashboard defaults to Simplified Chinese (`zh-CN`) and can be switched to English (`en`) from the language selector. The selection is saved in browser local storage when available.
+
+Translations live in `web/locales/`. See [web/locales/README.md](web/locales/README.md) to add another BCP 47 locale. Missing translation keys fall back to English.
 
 ## Supported platforms
 
@@ -43,7 +51,7 @@ Do not expose private IPs, public IPs, usernames, process command lines, contain
 - `collector/` — local metric collection
 - `config/` — example configuration
 - `systemd/` — service and timer units
-- `web/` — static dashboard
+- `web/` — static dashboard and locale files
 - `docs/` — architecture and security notes
 - `install.sh` — installer (review before running)
 
@@ -56,6 +64,13 @@ python3 collector/collector.py --config config/monitor.example.json --output ./d
 ```
 
 Open `web/index.html` through a local HTTP server and configure its data URL if needed. Browsers may block local file access to JSON when opening the HTML directly.
+
+Run tests with:
+
+```bash
+python -m unittest discover -s tests -v
+node --check web/assets/app.js
+```
 
 ## Installation
 
