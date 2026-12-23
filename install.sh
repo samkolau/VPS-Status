@@ -40,7 +40,7 @@ if [[ ! -f "$PROJECT_ROOT/collector/collector.py" || ! -f "$PROJECT_ROOT/web/ind
   tar -xzf "$ARCHIVE" -C "$TMP_ROOT"
   SOURCE_DIR="$(find "$TMP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'VPS-Status-*' -print -quit)"
   [[ -n "$SOURCE_DIR" ]] || die "Could not locate the downloaded source archive."
-  exec bash "$SOURCE_DIR/install.sh" --web-server "$REQUESTED_WEB_SERVER"
+  bash "$SOURCE_DIR/install.sh" --web-server "$REQUESTED_WEB_SERVER"
 fi
 
 . /etc/os-release
@@ -156,8 +156,17 @@ else
     grep -q "VPS-Status static dashboard" "$WEB_CONF" || die "$WEB_CONF exists but is not recognized as a VPS-Status configuration; refusing to overwrite it."
     cp -a "$WEB_CONF" "$WEB_CONF.bak.$(date +%Y%m%d%H%M%S)"
   fi
+  # Disable only the untouched Debian/Ubuntu welcome-site symlink so this
+  # standalone VPS-Status server can become the default for requests by IP.
+  DEFAULT_SITE="/etc/nginx/sites-enabled/default"
+  DEFAULT_TARGET="/etc/nginx/sites-available/default"
+  if [[ -L "$DEFAULT_SITE" && -f "$DEFAULT_TARGET" ]] && grep -q 'index.nginx-debian.html' "$DEFAULT_TARGET" && grep -q 'root /var/www/html;' "$DEFAULT_TARGET"; then
+    cp -a "$DEFAULT_SITE" "$DEFAULT_SITE.vps-status-backup.$(date +%Y%m%d%H%M%S)"
+    rm "$DEFAULT_SITE"
+    log "Disabled the stock Nginx welcome-site symlink; its source file was preserved."
+  fi
   if grep -RqsE 'listen[[:space:]]+([^;]*[[:space:]])?80[[:space:]]+default_server' /etc/nginx/sites-enabled /etc/nginx/conf.d --exclude='vps-status.conf' 2>/dev/null; then
-    die "Nginx already has another port-80 default_server. Choose Apache or adjust the existing Nginx virtual host before installing this standalone Nginx site."
+    die "Nginx already has another custom port-80 default_server. Choose Apache or review that virtual host before installing the standalone Nginx site."
   fi
   install -o root -g root -m 0644 "$PROJECT_ROOT/nginx/vps-status.conf" "$WEB_CONF"
   if ! nginx -t; then
