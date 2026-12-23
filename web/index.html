@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>VPS-Status</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script src="./assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">READ-ONLY MONITORING</p>
+      <h1>VPS-Status</h1>
+    </div>
+    <div class="status-wrap">
+      <span id="connection-dot" class="dot"></span>
+      <span id="connection-status">Waiting for data</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="node-heading">
+      <div>
+        <h2 id="node-name">VPS</h2>
+        <p id="node-meta" class="muted">System information will appear after the first collection.</p>
+      </div>
+      <div class="updated">
+        <span class="muted">Last update</span>
+        <strong id="updated-at">—</strong>
+      </div>
+    </section>
+
+    <section class="cards">
+      <article class="metric-card">
+        <span class="metric-label">CPU usage</span>
+        <strong id="cpu-value" class="metric-value">—</strong>
+        <span id="cpu-detail" class="muted">—</span>
+        <div class="meter"><span id="cpu-meter"></span></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Memory usage</span>
+        <strong id="memory-value" class="metric-value">—</strong>
+        <span id="memory-detail" class="muted">—</span>
+        <div class="meter"><span id="memory-meter"></span></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Root filesystem</span>
+        <strong id="disk-value" class="metric-value">—</strong>
+        <span id="disk-detail" class="muted">—</span>
+        <div class="meter"><span id="disk-meter"></span></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Uptime</span>
+        <strong id="uptime-value" class="metric-value">—</strong>
+        <span class="muted">Since last boot</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Network traffic</h3>
+          <p class="muted">Primary interface counters · host-level, not cloud-billed egress</p>
+        </div>
+        <span id="network-interface" class="tag">Primary interface</span>
+      </div>
+      <div class="network-grid">
+        <div><span class="muted">Download</span><strong id="rx-rate">—</strong><small id="rx-total">Total —</small></div>
+        <div><span class="muted">Upload</span><strong id="tx-rate">—</strong><small id="tx-total">Total —</small></div>
+      </div>
+    </section>
+
+    <section class="panel details">
+      <div class="panel-heading"><h3>System details</h3></div>
+      <dl>
+        <div><dt>Architecture</dt><dd id="architecture">—</dd></div>
+        <div><dt>Kernel</dt><dd id="kernel">—</dd></div>
+        <div><dt>Logical CPU cores</dt><dd id="cores">—</dd></div>
+        <div><dt>Load average (1 / 5 / 15 min)</dt><dd id="load">—</dd></div>
+        <div><dt>Swap used</dt><dd id="swap">—</dd></div>
+      </dl>
+    </section>
+
+    <footer>
+      <span>VPS-Status · Static read-only dashboard</span>
+      <span id="data-age">Data age: —</span>
+    </footer>
+  </main>
+</body>
+</html>
