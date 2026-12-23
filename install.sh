@@ -203,7 +203,7 @@ if command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
     PUBLIC_IP="$(curl -4fsS --connect-timeout 2 --max-time 4 https://api.ipify.org 2>/dev/null || true)"
   fi
 fi
-if [[ "$PUBLIC_IP" =~ ^([0-9]{1,3}\\.){3}[0-9]{1,3}$ ]]; then
+if [[ "$PUBLIC_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
   DASHBOARD_URL="http://$PUBLIC_IP/status/"
 else
   DASHBOARD_URL="http://SERVER-IP/status/"
