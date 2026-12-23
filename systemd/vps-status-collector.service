@@ -1,0 +1,30 @@
+[Unit]
+Description=VPS-Status read-only metrics collector
+After=local-fs.target
+Documentation=https://github.com/samkolau/VPS-Status
+
+[Service]
+Type=oneshot
+User=vps-status
+Group=www-data
+UMask=0027
+ExecStart=/opt/vps-status/venv/bin/python /opt/vps-status/collector/collector.py --config /etc/vps-status/config.json --output /var/lib/vps-status-public/current.json --state /var/lib/vps-status/state.json
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/var/lib/vps-status /var/lib/vps-status-public
+
+[Install]
+WantedBy=multi-user.target
