@@ -47,7 +47,7 @@ The collector uses Python's standard library. No architecture-specific binary is
 
 ## Security model
 
-The dashboard is static and read-only. It cannot run commands, restart services, modify configuration, or control containers. The collector does not expose a listening network port. The web-server account receives read-only access to a sanitized public JSON directory; it must never receive access to collector state, credentials, logs, or Docker's socket.
+The dashboard is static and read-only. It cannot run commands, restart services, modify configuration, or control containers. The collector does not expose a listening network port. The web-server account receives read-only access to a sanitized public JSON directory; it must never receive access to collector state, credentials, logs, or Docker's socket. On Apache, VPS-Status security response headers (including its CSP) are scoped to `/status/` and do not affect other sites or reverse proxies on the same server.
 
 Do not expose private IPs, public IPs, usernames, process command lines, container environment variables, proxy credentials, or cloud API secrets in public data.
 
