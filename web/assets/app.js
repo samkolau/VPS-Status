@@ -129,8 +129,8 @@
     setText("network-interface", net.interface_label || t("primaryInterface"));
     setText("rx-rate", formatRate(rates.rx_mbps));
     setText("tx-rate", formatRate(rates.tx_mbps));
-    setText("rx-total", t("totalValue", { value: formatBytes(counters.rx_bytes) }));
-    setText("tx-total", t("totalValue", { value: formatBytes(counters.tx_bytes) }));
+    setText("rx-total", formatBytes(counters.rx_bytes));
+    setText("tx-total", formatBytes(counters.tx_bytes));
 
     setText("updated-at", data.collected_at ? new Date(data.collected_at).toLocaleString(language) : null);
     const age = data.collected_at ? Math.max(0, Math.floor((Date.now() - new Date(data.collected_at).getTime()) / 1000)) : null;
