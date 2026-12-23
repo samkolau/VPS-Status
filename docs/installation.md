@@ -1,35 +1,55 @@
-# Installation preview
+# Installation and upgrade
 
-This installer is an initial development preview for Ubuntu and Debian on ARM64 and AMD64. Test it on a disposable VPS before production use.
+VPS-Status supports Ubuntu and Debian on ARM64 and AMD64. The installer configures the collector, automatic refresh, and one web server. No manual Apache or Nginx configuration is normally required.
 
-## Install
+## One-command installation
 
-Clone the repository and run the installer from its root:
+Run as root, or use sudo:
 
 ```bash
-git clone https://github.com/samkolau/VPS-Status.git
-cd VPS-Status
-sudo bash install.sh
+curl -fsSL https://raw.githubusercontent.com/samkolau/VPS-Status/main/install.sh | sudo bash
 ```
 
-The installer:
-- installs Apache and Python 3 using apt if needed;
-- creates a dedicated `vps-status` system account;
-- installs the collector, static files, example configuration, and systemd units;
-- configures a static-only Apache path at `/status/`;
-- enables a five-second systemd timer.
+The installer automatically selects the web server:
+- Uses an active Apache installation when available.
+- Otherwise uses an active Nginx installation when available.
+- If neither is installed, installs Apache by default.
 
-It does not configure HTTPS, change firewall rules, open ports, or modify existing Apache virtual hosts. Configure HTTPS separately before public exposure.
+To explicitly choose a web server:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/samkolau/VPS-Status/main/install.sh | sudo env VPS_STATUS_WEB_SERVER=apache bash
+```
+
+Replace `apache` with `nginx` to select Nginx.
+
+## Access the dashboard
+
+Open:
+
+```text
+http://SERVER-IP/status/
+```
+
+The dashboard and collector both refresh every 3 seconds. The collector runs as a short-lived systemd service, scheduled by a systemd timer. It writes the published JSON directly to the web-readable data directory; no shell loop, copy command, cron job, or manually started terminal is needed.
+
+The web server publishes only the static dashboard and the current JSON snapshot. Directory listing is disabled. The collector state and configuration remain outside the public web directory.
+
+## Upgrade
+
+Run the same one-command installer again. It updates the collector, dashboard, web-server configuration, and systemd units while preserving the existing node ID, display name, network interface, and other custom settings. The collection interval is updated to 3 seconds.
+
+The installer backs up an existing VPS-Status web-server configuration before replacing it. It refuses to overwrite an unrelated configuration file. On Nginx, a pre-existing custom default server may need to be reviewed if it conflicts with the standalone VPS-Status server.
 
 ## Configuration
 
-Review:
+The main configuration is:
 
-```
+```text
 /etc/vps-status/config.json
 ```
 
-Set a unique `node_id` and a useful `display_name`. The collector does not publish hostname by default. The current preview detects the default IPv4 route interface automatically; set `network_interface` explicitly if needed.
+Change `display_name` to set the dashboard name. The collector does not publish the hostname by default. `network_interface` defaults to automatic detection of the IPv4 default-route interface.
 
 ## Verification
 
@@ -37,21 +57,13 @@ Set a unique `node_id` and a useful `display_name`. The collector does not publi
 systemctl status vps-status-collector.timer --no-pager
 systemctl status vps-status-collector.service --no-pager
 journalctl -u vps-status-collector.service -n 30 --no-pager
-ls -l /var/lib/vps-status-public/current.json
+stat /var/lib/vps-status-public/current.json
 ```
 
-Open:
+## Network and HTTPS notes
 
-```
-http://SERVER-IP/vps-status/
-```
-
-Use HTTPS before making the page publicly accessible.
+The installer does not change cloud security lists, provider firewalls, or host firewall rules. TCP port 80 must already be reachable for HTTP access. HTTPS requires a domain name and certificate and is not configured automatically by this installer.
 
 ## Removal
 
-A dedicated removal script will be added after the installer has been validated. Until then, do not delete directories manually if you have modified the configuration. Stop and disable the timer first, then review the installed files and Apache configuration before removing them.
-
-## Upgrade
-
-This preview installer intentionally refuses to overwrite an existing Apache configuration. Back up local changes and review release notes before upgrading. Automated in-place upgrades are not yet implemented.
+An automated removal command is not included yet. Do not delete files blindly; stop and disable the timer, then review the web-server configuration and data directories before removing them.
