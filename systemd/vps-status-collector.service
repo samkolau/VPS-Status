@@ -6,9 +6,10 @@ Documentation=https://github.com/samkolau/VPS-Status
 [Service]
 Type=oneshot
 User=vps-status
-Group=www-data
+Group=vps-status
+SupplementaryGroups=www-data
 UMask=0027
-ExecStart=/opt/vps-status/venv/bin/python /opt/vps-status/collector/collector.py --config /etc/vps-status/config.json --output /var/lib/vps-status-public/current.json --state /var/lib/vps-status/state.json
+ExecStart=/usr/bin/python3 /opt/vps-status/collector.py --config /etc/vps-status/config.json --output /var/lib/vps-status-public/current.json --state /var/lib/vps-status/state.json
 
 NoNewPrivileges=true
 PrivateTmp=true
