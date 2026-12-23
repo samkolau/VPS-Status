@@ -2,7 +2,7 @@
   "use strict";
   const DATA_URL="./data/current.json", LOCALE_URL="./locales/", REFRESH_MS=3000;
   const KEYS={language:"vps-status-language",theme:"vps-status-theme",style:"vps-status-style"};
-  const LANGS=["zh-CN","en"], THEMES=["light","dark","system"], STYLES=["rings","classic","compact"];
+  const LANGS=["zh-CN", "en"], THEMES=["light","dark","system"], STYLES=["rings","classic","compact"];
   const byId=id=>document.getElementById(id);
   let language="zh-CN",messages={},fallbackMessages={},rxHistory=[],txHistory=[],historyTimes=[],chartScaleMax=1;
   const systemTheme=window.matchMedia("(prefers-color-scheme: dark)");
