@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "node_id": "change-me-to-a-unique-id",
+  "display_name": "My VPS",
+  "network_interface": "auto",
+  "filesystem_path": "/",
+  "publish_public_identity": false,
+  "refresh_interval_seconds": 5
+}
