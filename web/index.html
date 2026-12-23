@@ -64,11 +64,11 @@
       <div class="panel-heading"><div><h3 data-i18n="networkTraffic">网络流量</h3><p class="muted" data-i18n="networkNote">主网卡计数 · 主机级数据，不等同于云厂商计费出站流量</p></div><span id="network-interface" class="tag" data-i18n="primaryInterface">主网卡</span></div>
       <div class="network-layout">
         <div class="network-grid">
-          <div class="network-stat rx-stat"><span class="network-arrow">↓</span><div><span class="muted" data-i18n="download">下载</span><strong id="rx-rate">—</strong><small><span data-i18n="totalLabel">累计</span> <span id="rx-total">—</span></small></div></div>
-          <div class="network-stat tx-stat"><span class="network-arrow">↑</span><div><span class="muted" data-i18n="upload">上传</span><strong id="tx-rate">—</strong><small><span data-i18n="totalLabel">累计</span> <span id="tx-total">—</span></small></div></div>
+          <div class="network-stat rx-stat"><span class="network-arrow">↓</span><div><span class="muted" data-i18n="inbound">入站（Inbound）</span><strong id="rx-rate">—</strong><small><span data-i18n="totalLabel">累计</span> <span id="rx-total">—</span></small></div></div>
+          <div class="network-stat tx-stat"><span class="network-arrow">↑</span><div><span class="muted" data-i18n="outbound">出站（Outbound）</span><strong id="tx-rate">—</strong><small><span data-i18n="totalLabel">累计</span> <span id="tx-total">—</span></small></div></div>
         </div>
         <div class="traffic-chart" aria-label="Recent network traffic">
-          <div class="chart-legend"><span class="rx-legend" data-i18n="download">下载</span><span class="tx-legend" data-i18n="upload">上传</span></div>
+          <div class="chart-legend"><span class="rx-legend" data-i18n="inbound">入站（Inbound）</span><span class="tx-legend" data-i18n="outbound">出站（Outbound）</span></div>
           <svg id="traffic-svg" viewBox="0 0 480 100" role="img" aria-label="Network traffic history"><path id="rx-area" class="rx-area" d=""/><path id="tx-area" class="tx-area" d=""/><path id="rx-line" class="rx-line" d=""/><path id="tx-line" class="tx-line" d=""/><g id="chart-hover" class="chart-hover" visibility="hidden"><line id="chart-guide" x1="0" y1="0" x2="0" y2="100"/><circle id="chart-rx-dot" r="4"/><circle id="chart-tx-dot" r="4"/></g></svg><div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite"><strong id="chart-tooltip-time"></strong><span class="rx-tip"><i></i><span id="chart-tooltip-rx"></span></span><span class="tx-tip"><i></i><span id="chart-tooltip-tx"></span></span></div>
         </div>
       </div>
