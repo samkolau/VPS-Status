@@ -16,7 +16,7 @@ The installer:
 - installs Apache and Python 3 using apt if needed;
 - creates a dedicated `vps-status` system account;
 - installs the collector, static files, example configuration, and systemd units;
-- configures a static-only Apache path at `/vps-status/`;
+- configures a static-only Apache path at `/status/`;
 - enables a five-second systemd timer.
 
 It does not configure HTTPS, change firewall rules, open ports, or modify existing Apache virtual hosts. Configure HTTPS separately before public exposure.
