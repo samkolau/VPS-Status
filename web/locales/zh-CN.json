@@ -15,6 +15,7 @@
   "primaryInterface": "主网卡",
   "download": "下载",
   "upload": "上传",
+  "totalLabel": "累计",
   "systemDetails": "系统详情",
   "architecture": "系统架构",
   "kernel": "内核版本",
