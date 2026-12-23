@@ -94,7 +94,7 @@ systemctl enable --now vps-status-collector.timer
 systemctl reload apache2
 
 log "Installation completed."
-log "Dashboard path: http://SERVER-IP/vps-status/"
-log "Published snapshot: /vps-status/data/current.json"
+log "Dashboard path: http://SERVER-IP/status/"
+log "Published snapshot: /status/data/current.json"
 log "No public control API was installed."
 log "Review /etc/vps-status/config.json before exposing the dashboard to the Internet."
