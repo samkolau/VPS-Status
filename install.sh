@@ -26,7 +26,11 @@ case "$REQUESTED_WEB_SERVER" in
   *) die "Web server must be auto, apache, or nginx." ;;
 esac
 
-PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+PROJECT_ROOT=""
+if [[ -n "$SCRIPT_PATH" && "$SCRIPT_PATH" != "-" && -f "$SCRIPT_PATH" ]]; then
+  PROJECT_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+fi
 if [[ ! -f "$PROJECT_ROOT/collector/collector.py" || ! -f "$PROJECT_ROOT/web/index.html" ]]; then
   command -v apt-get >/dev/null 2>&1 || die "apt-get is required for one-command installation."
   export DEBIAN_FRONTEND=noninteractive
@@ -41,6 +45,7 @@ if [[ ! -f "$PROJECT_ROOT/collector/collector.py" || ! -f "$PROJECT_ROOT/web/ind
   SOURCE_DIR="$(find "$TMP_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'VPS-Status-*' -print -quit)"
   [[ -n "$SOURCE_DIR" ]] || die "Could not locate the downloaded source archive."
   bash "$SOURCE_DIR/install.sh" --web-server "$REQUESTED_WEB_SERVER"
+  exit $?
 fi
 
 . /etc/os-release
