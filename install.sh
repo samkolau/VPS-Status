@@ -191,8 +191,26 @@ else
   systemctl reload nginx
 fi
 
+# Prefer the OCI instance metadata service; fall back to an external IPv4
+# reflector for non-OCI hosts. Never print a guessed/private address as public.
+PUBLIC_IP=""
+if command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+  OCI_VNICS="$(curl -fsS --connect-timeout 1 --max-time 2 -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/vnics/ 2>/dev/null || true)"
+  if [[ -n "$OCI_VNICS" ]]; then
+    PUBLIC_IP="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((v.get("publicIp","") for v in d if v.get("publicIp")), ""))' <<< "$OCI_VNICS" 2>/dev/null || true)"
+  fi
+  if [[ -z "$PUBLIC_IP" ]]; then
+    PUBLIC_IP="$(curl -4fsS --connect-timeout 2 --max-time 4 https://api.ipify.org 2>/dev/null || true)"
+  fi
+fi
+if [[ "$PUBLIC_IP" =~ ^([0-9]{1,3}\\.){3}[0-9]{1,3}$ ]]; then
+  DASHBOARD_URL="http://$PUBLIC_IP/status/"
+else
+  DASHBOARD_URL="http://SERVER-IP/status/"
+fi
+
 log "Installation or upgrade completed."
-log "Dashboard: http://SERVER-IP/status/"
+log "Dashboard: $DASHBOARD_URL"
 log "Live data: collector and browser refresh every 3 seconds."
 log "Web server: $WEB_SERVER"
 log "Directory listing is disabled; only the dashboard and current JSON snapshot are public."
