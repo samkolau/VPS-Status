@@ -59,7 +59,7 @@ Open `web/index.html` through a local HTTP server and configure its data URL if 
 
 ## Installation
 
-An installation script will be provided after the first release has passed testing on both ARM64 and AMD64. Do not run an unreviewed installer on production VPS instances.
+An initial Ubuntu/Debian installer is available as a development preview. Review `install.sh` and `docs/installation.md` before running it. Do not use this preview on production VPS instances until it has passed testing on both ARM64 and AMD64.
 
 ## License
 
