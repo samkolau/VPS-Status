@@ -146,10 +146,25 @@ install -o root -g root -m 0644 "$PROJECT_ROOT/systemd/vps-status-collector.time
 
 if [[ "$WEB_SERVER" == "apache" ]]; then
   WEB_CONF="/etc/apache2/conf-available/vps-status.conf"
+  ENABLED_CONF="/etc/apache2/conf-enabled/vps-status.conf"
+
   if [[ -e "$WEB_CONF" ]]; then
     grep -q "VPS-Status static dashboard" "$WEB_CONF" || die "$WEB_CONF exists but is not recognized as a VPS-Status configuration; refusing to overwrite it."
     cp -a "$WEB_CONF" "$WEB_CONF.bak.$(date +%Y%m%d%H%M%S)"
   fi
+
+  # Older installations may have a regular copied file in conf-enabled.
+  # Back it up and restore the standard a2enconf symlink so future upgrades
+  # update the active configuration through conf-available.
+  if [[ -e "$ENABLED_CONF" && ! -L "$ENABLED_CONF" ]]; then
+    grep -q "VPS-Status static dashboard" "$ENABLED_CONF" || die "$ENABLED_CONF exists but is not recognized as a VPS-Status configuration; refusing to replace it."
+    cp -a "$ENABLED_CONF" "$ENABLED_CONF.bak.$(date +%Y%m%d%H%M%S)"
+    rm "$ENABLED_CONF"
+  elif [[ -L "$ENABLED_CONF" ]]; then
+    ENABLED_TARGET="$(readlink "$ENABLED_CONF")"
+    [[ "$ENABLED_TARGET" == "../conf-available/vps-status.conf" ]] || die "$ENABLED_CONF is a symlink to an unexpected target ($ENABLED_TARGET); refusing to change it."
+  fi
+
   install -o root -g root -m 0644 "$PROJECT_ROOT/apache/vps-status.conf" "$WEB_CONF"
   a2enconf vps-status >/dev/null
   a2enmod headers >/dev/null
