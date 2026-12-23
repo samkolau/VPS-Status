@@ -115,6 +115,7 @@ install -o root -g root -m 0644 "$PROJECT_ROOT/web/index.html" "$WEB_DIR/index.h
 install -d -o root -g root -m 0755 "$WEB_DIR/assets"
 install -o root -g root -m 0644 "$PROJECT_ROOT/web/assets/style.css" "$WEB_DIR/assets/style.css"
 install -o root -g root -m 0644 "$PROJECT_ROOT/web/assets/app.js" "$WEB_DIR/assets/app.js"
+install -o root -g root -m 0644 "$PROJECT_ROOT/web/assets/logo.svg" "$WEB_DIR/assets/logo.svg"
 install -d -o root -g root -m 0755 "$WEB_DIR/locales"
 while IFS= read -r -d '' locale_file; do
   install -o root -g root -m 0644 "$locale_file" "$WEB_DIR/locales/"
