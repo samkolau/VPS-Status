@@ -35,6 +35,8 @@ The dashboard and collector both refresh every 3 seconds. The collector runs as 
 
 The web server publishes only the static dashboard and the current JSON snapshot. Directory listing is disabled. The collector state and configuration remain outside the public web directory.
 
+On Apache, VPS-Status security response headers (including its Content Security Policy) are scoped to the `/status/` URL space. They do not apply globally to other websites, applications, or reverse proxies hosted by the same Apache instance.
+
 ## Upgrade
 
 Run the same one-command installer again. It updates the collector, dashboard, web-server configuration, and systemd units while preserving the existing node ID, display name, network interface, and other custom settings. The collection interval is updated to 3 seconds.
