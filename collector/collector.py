@@ -54,8 +54,9 @@ def read_net_counters(interface: str) -> dict[str, int]:
 def read_cpu_totals() -> dict[str, int]:
     line = read_text("/proc/stat").splitlines()[0]
     values = [int(value) for value in line.split()[1:]]
-    # Linux CPU fields: user nice system idle iowait irq softirq steal ...
-    values += [0] * max(0, 8 - len(values))
+    # Count the first eight CPU fields only. guest/guest_nice are already
+    # included in user/nice and must not be counted a second time.
+    values = (values + [0] * 8)[:8]
     return {
         "total": sum(values),
         "idle": values[3] + values[4],
@@ -145,10 +146,11 @@ def read_network(interface: str, current: dict[str, int], previous: dict[str, An
     return result
 
 
-def atomic_json_write(path: Path, payload: dict[str, Any]) -> None:
+def atomic_json_write(path: Path, payload: dict[str, Any], mode: int = 0o640) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(prefix=".vps-status-", suffix=".tmp", dir=str(path.parent))
     try:
+        os.chmod(temp_name, mode)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
             handle.write("\n")
