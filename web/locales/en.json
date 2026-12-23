@@ -15,6 +15,7 @@
   "primaryInterface": "Primary interface",
   "download": "Download",
   "upload": "Upload",
+  "totalLabel": "Total",
   "systemDetails": "System details",
   "architecture": "Architecture",
   "kernel": "Kernel",
