@@ -128,7 +128,7 @@ def read_filesystem(path: str) -> dict[str, Any]:
 def read_network(interface: str, current: dict[str, int], previous: dict[str, Any] | None, elapsed: float) -> dict[str, Any]:
     result: dict[str, Any] = {"status": "ok", "interface_label": "primary", "counters": current, "rates": None}
     if previous and previous.get("interface") == interface and elapsed > 0:
-        old = previous.get("network", {})
+        old = previous.get("network") or {}
         rx_delta = current["rx_bytes"] - int(old.get("rx_bytes", current["rx_bytes"]))
         tx_delta = current["tx_bytes"] - int(old.get("tx_bytes", current["tx_bytes"]))
         if rx_delta >= 0 and tx_delta >= 0:
@@ -172,7 +172,7 @@ def collect(config: dict[str, Any], state: dict[str, Any]) -> tuple[dict[str, An
         interface = detect_default_interface()
 
     current_cpu = read_cpu_totals()
-    elapsed = max(0.001, now - float(state.get("collected_epoch", now)))
+    elapsed = now - float(state.get("collected_epoch", now))
     cpu = cpu_usage(state.get("cpu"), current_cpu)
 
     try:
