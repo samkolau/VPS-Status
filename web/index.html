@@ -69,7 +69,7 @@
         </div>
         <div class="traffic-chart" aria-label="Recent network traffic">
           <div class="chart-legend"><span class="rx-legend" data-i18n="download">下载</span><span class="tx-legend" data-i18n="upload">上传</span></div>
-          <svg viewBox="0 0 480 100" role="img" aria-label="Network traffic history"><path id="rx-area" class="rx-area" d=""/><path id="tx-area" class="tx-area" d=""/><path id="rx-line" class="rx-line" d=""/><path id="tx-line" class="tx-line" d=""/></svg>
+          <svg id="traffic-svg" viewBox="0 0 480 100" role="img" aria-label="Network traffic history"><path id="rx-area" class="rx-area" d=""/><path id="tx-area" class="tx-area" d=""/><path id="rx-line" class="rx-line" d=""/><path id="tx-line" class="tx-line" d=""/><g id="chart-hover" class="chart-hover" visibility="hidden"><line id="chart-guide" x1="0" y1="0" x2="0" y2="100"/><circle id="chart-rx-dot" r="4"/><circle id="chart-tx-dot" r="4"/></g></svg><div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite"><strong id="chart-tooltip-time"></strong><span class="rx-tip"><i></i><span id="chart-tooltip-rx"></span></span><span class="tx-tip"><i></i><span id="chart-tooltip-tx"></span></span></div>
         </div>
       </div>
     </section>
