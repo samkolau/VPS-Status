@@ -25,7 +25,7 @@ class LocaleTests(unittest.TestCase):
 
     def test_dynamic_translation_keys_exist(self):
         english = json.loads((LOCALE_DIR / "en.json").read_text(encoding="utf-8"))
-        keys = re.findall(r't\("([^"]+)"', APP_JS)
+        keys = re.findall(r'(?<![A-Za-z0-9_$])t\("([^"]+)"', APP_JS)
         self.assertTrue(keys)
         self.assertEqual(sorted(set(keys) - set(english)), [])
 
