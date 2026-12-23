@@ -58,6 +58,10 @@ install -o root -g root -m 0644 "$PROJECT_ROOT/web/index.html" "$WEB_DIR/index.h
 install -d -o root -g root -m 0755 "$WEB_DIR/assets"
 install -o root -g root -m 0644 "$PROJECT_ROOT/web/assets/style.css" "$WEB_DIR/assets/style.css"
 install -o root -g root -m 0644 "$PROJECT_ROOT/web/assets/app.js" "$WEB_DIR/assets/app.js"
+install -d -o root -g root -m 0755 "$WEB_DIR/locales"
+while IFS= read -r -d '' locale_file; do
+  install -o root -g root -m 0644 "$locale_file" "$WEB_DIR/locales/"
+done < <(find "$PROJECT_ROOT/web/locales" -maxdepth 1 -type f -name '*.json' -print0)
 
 if [[ ! -f "$CONFIG_DIR/config.json" ]]; then
   NODE_ID="$(cat /proc/sys/kernel/random/uuid)"
