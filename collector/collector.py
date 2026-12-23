@@ -146,6 +146,54 @@ def read_network(interface: str, current: dict[str, int], previous: dict[str, An
     return result
 
 
+
+def update_monthly_traffic(
+    state: dict[str, Any],
+    interface: str | None,
+    current: dict[str, int] | None,
+    local_now: datetime | None = None,
+) -> dict[str, Any]:
+    """Accumulate RX/TX bytes for the current month in the host's local timezone."""
+    now = local_now or datetime.now().astimezone()
+    month_key = now.strftime("%Y-%m")
+    previous = state.get("monthly_traffic")
+    if not isinstance(previous, dict) or previous.get("month") != month_key:
+        previous = {}
+        rx_total = 0
+        tx_total = 0
+        previous_interface = None
+        previous_counters = None
+    else:
+        rx_total = max(0, int(previous.get("rx_bytes", 0)))
+        tx_total = max(0, int(previous.get("tx_bytes", 0)))
+        previous_interface = previous.get("interface")
+        previous_counters = previous.get("last_counters")
+
+    last_counters = previous_counters
+    stored_interface = previous_interface
+    if interface and current:
+        if stored_interface == interface and isinstance(last_counters, dict):
+            rx_delta = current["rx_bytes"] - int(last_counters.get("rx_bytes", current["rx_bytes"]))
+            tx_delta = current["tx_bytes"] - int(last_counters.get("tx_bytes", current["tx_bytes"]))
+            # A reset affects only the current interval; never subtract from
+            # the already accumulated monthly totals.
+            if rx_delta >= 0:
+                rx_total += rx_delta
+            if tx_delta >= 0:
+                tx_total += tx_delta
+        # A new/changed interface or first run establishes a baseline only.
+        last_counters = {"rx_bytes": current["rx_bytes"], "tx_bytes": current["tx_bytes"]}
+        stored_interface = interface
+
+    return {
+        "month": month_key,
+        "interface": stored_interface,
+        "rx_bytes": rx_total,
+        "tx_bytes": tx_total,
+        "last_counters": last_counters,
+    }
+
+
 def atomic_json_write(path: Path, payload: dict[str, Any], mode: int = 0o640) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(prefix=".vps-status-", suffix=".tmp", dir=str(path.parent))
@@ -197,6 +245,17 @@ def collect(config: dict[str, Any], state: dict[str, Any]) -> tuple[dict[str, An
         network = {"status": "unavailable", "interface_label": "primary", "counters": None, "rates": None}
         counters = None
 
+    monthly_traffic = update_monthly_traffic(state, interface, counters)
+    if counters is not None:
+        network["counters"] = dict(counters)
+        network["counters"]["rx_bytes"] = monthly_traffic["rx_bytes"]
+        network["counters"]["tx_bytes"] = monthly_traffic["tx_bytes"]
+    else:
+        network["counters"] = {
+            "rx_bytes": monthly_traffic["rx_bytes"],
+            "tx_bytes": monthly_traffic["tx_bytes"],
+        }
+
     node_id = str(config.get("node_id") or "unconfigured")
     display_name = str(config.get("display_name") or "VPS")
     public_identity = bool(config.get("publish_public_identity", False))
@@ -224,6 +283,7 @@ def collect(config: dict[str, Any], state: dict[str, Any]) -> tuple[dict[str, An
         "cpu": current_cpu,
         "interface": interface,
         "network": counters,
+        "monthly_traffic": monthly_traffic,
     }
     return snapshot, new_state
 
