@@ -1,101 +1,41 @@
 (() => {
   "use strict";
-
-  const DATA_URL = "./data/current.json";
-  const REFRESH_MS = 5000;
-  const byId = (id) => document.getElementById(id);
-
-  function formatBytes(value) {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Unavailable";
-    const units = ["B", "KB", "MB", "GB", "TB"];
-    let amount = Number(value), index = 0;
-    while (amount >= 1024 && index < units.length - 1) { amount /= 1024; index++; }
-    return amount.toFixed(index === 0 ? 0 : 2) + " " + units[index];
+  const DATA_URL="./data/current.json", LOCALE_URL="./locales/", REFRESH_MS=3000;
+  const KEYS={language:"vps-status-language",theme:"vps-status-theme",style:"vps-status-style"};
+  const LANGS=["zh-CN", "en"], THEMES=["light","dark","system"], STYLES=["rings","classic","compact"];
+  const byId=id=>document.getElementById(id);
+  let language="zh-CN",messages={},fallbackMessages={},rxHistory=[],txHistory=[],historyTimes=[],chartScaleMax=1;
+  const systemTheme=window.matchMedia("(prefers-color-scheme: dark)");
+  async function loadMessages(locale){const r=await fetch(LOCALE_URL+locale+".json",{cache:"no-cache",credentials:"omit"});if(!r.ok)throw new Error("Locale HTTP "+r.status);return r.json();}
+  function t(key,values={}){return String(messages[key]??fallbackMessages[key]??key).replace(/\{(\w+)\}/g,(_,n)=>values[n]??"");}
+  function applyTranslations(){document.documentElement.lang=language;document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.getAttribute("data-i18n")));byId("language-select").value=language;byId("language-select").setAttribute("aria-label",t("language"));document.title=t("pageTitle");}
+  async function setLanguage(requested,persist=true){const locale=LANGS.includes(requested)?requested:"zh-CN";try{if(!Object.keys(fallbackMessages).length)fallbackMessages=await loadMessages("en");messages=locale==="en"?fallbackMessages:await loadMessages(locale);language=locale;}catch(e){if(locale!=="en"){try{messages=fallbackMessages=await loadMessages("en");language="en";}catch(_){messages={};language="zh-CN";}}}if(persist){try{localStorage.setItem(KEYS.language,language);}catch(_){}}applyTranslations();if(window.lastSnapshot)render(window.lastSnapshot);}
+  function applyTheme(choice,persist=true){const theme=choice==="system"?(systemTheme.matches?"dark":"light"):choice;document.documentElement.dataset.theme=theme;byId("theme-select").value=choice;if(persist){try{localStorage.setItem(KEYS.theme,choice);}catch(_){}}}
+  function applyStyle(style,persist=true){const value=STYLES.includes(style)?style:"rings";document.body.dataset.style=value;byId("style-select").value=value;if(persist){try{localStorage.setItem(KEYS.style,value);}catch(_){}}}
+  function formatBytes(value){if(value===null||value===undefined||!Number.isFinite(Number(value)))return t("unavailable");const units=["B","KB","MB","GB","TB"];let amount=Number(value),i=0;while(amount>=1024&&i<units.length-1){amount/=1024;i++;}return new Intl.NumberFormat(language,{maximumFractionDigits:i===0?0:2}).format(amount)+" "+units[i];}
+  function formatRate(value){if(value===null||value===undefined||!Number.isFinite(Number(value)))return t("warmingUp");return Number(value)<1?new Intl.NumberFormat(language,{maximumFractionDigits:0}).format(Number(value)*1000)+" Kbps":new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(Number(value))+" Mbps";}
+  function formatDuration(seconds){if(seconds===null||seconds===undefined)return t("unavailable");let s=Math.max(0,Math.floor(seconds));const days=Math.floor(s/86400);s%=86400;const hours=Math.floor(s/3600);s%=3600;return t("duration",{days,hours,minutes:Math.floor(s/60)});}
+  function setText(id,value){byId(id).textContent=value===null||value===undefined||value===""?t("unavailable"):String(value);}
+  function setMeter(id,value){const n=Number(value);byId(id).style.width=Number.isFinite(n)?Math.max(0,Math.min(100,n))+"%":"0%";}
+  function utilizationColor(value){const n=Math.max(0,Math.min(100,Number(value)));if(!Number.isFinite(n))return "#94a3b8";const stops=[{at:0,c:[22,163,74]},{at:50,c:[234,179,8]},{at:75,c:[249,115,22]},{at:100,c:[220,38,38]}];let a=stops[0],b=stops[stops.length-1];for(let i=1;i<stops.length;i++){if(n<=stops[i].at){a=stops[i-1];b=stops[i];break;}}const p=(n-a.at)/(b.at-a.at);const rgb=a.c.map((v,i)=>Math.round(v+(b.c[i]-v)*p));return "rgb("+rgb.join(", ")+")";}
+  function setGauge(id,value){const el=byId(id),n=Number(value),valid=value!==null&&value!==undefined&&value!==""&&Number.isFinite(n),pct=valid?Math.max(0,Math.min(100,n)):0,color=utilizationColor(valid?n:NaN);el.style.setProperty("--value",pct);el.parentElement.style.setProperty("--gauge-color",color);}
+  function chartPath(values,max){if(!values.length)return "";const points=values.map((v,i)=>[i*480/Math.max(1,values.length-1),92-(Math.max(0,v)/max)*78]);return points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");}
+  function setChart(lineId,areaId,values,max){const line=chartPath(values,max);byId(lineId).setAttribute("d",line);byId(areaId).setAttribute("d",line?line+" L 480 100 L 0 100 Z":"");}
+  function updateHistory(rates){const rx=Number(rates.rx_mbps),tx=Number(rates.tx_mbps);if(Number.isFinite(rx)){rxHistory.push(Math.max(0,rx));if(rxHistory.length>36)rxHistory.shift();}if(Number.isFinite(tx)){txHistory.push(Math.max(0,tx));if(txHistory.length>36)txHistory.shift();}historyTimes.push(Date.now());if(historyTimes.length>36)historyTimes.shift();chartScaleMax=Math.max(1,...rxHistory,...txHistory);setChart("rx-line","rx-area",rxHistory,chartScaleMax);setChart("tx-line","tx-area",txHistory,chartScaleMax);}
+  function hideChartTooltip(){byId("chart-tooltip").classList.remove("visible");byId("chart-hover").setAttribute("visibility","hidden");}
+  function showChartTooltip(event){const svg=byId("traffic-svg"),count=Math.min(rxHistory.length,txHistory.length,historyTimes.length);if(count<1)return;const rect=svg.getBoundingClientRect(),x=Math.max(0,Math.min(480,(event.clientX-rect.left)/rect.width*480)),index=Math.max(0,Math.min(count-1,Math.round(x/480*(count-1)))),px=index*480/Math.max(1,count-1),rx=rxHistory[index],tx=txHistory[index],rxY=92-(rx/chartScaleMax)*78,txY=92-(tx/chartScaleMax)*78;byId("chart-guide").setAttribute("x1",px);byId("chart-guide").setAttribute("x2",px);byId("chart-rx-dot").setAttribute("cx",px);byId("chart-rx-dot").setAttribute("cy",rxY);byId("chart-tx-dot").setAttribute("cx",px);byId("chart-tx-dot").setAttribute("cy",txY);byId("chart-hover").setAttribute("visibility","visible");setText("chart-tooltip-time",new Date(historyTimes[index]).toLocaleTimeString(language,{hour12:false}));setText("chart-tooltip-rx",t("download")+": "+formatRate(rx));setText("chart-tooltip-tx",t("upload")+": "+formatRate(tx));const tip=byId("chart-tooltip"),parent=tip.parentElement;tip.style.left=Math.max(4,Math.min(parent.clientWidth-164,(px/480)*rect.width+8))+"px";tip.style.top=Math.max(0,(Math.min(rxY,txY)/100)*rect.height-42)+"px";tip.classList.add("visible");}
+  function render(data){window.lastSnapshot=data;const node=data.node||{},cpu=data.cpu||{},mem=data.memory||{},fs=data.filesystem||{},net=data.network||{},rates=net.rates||{},counters=net.counters||{};
+    setText("node-name",node.display_name||"VPS");setText("node-meta",[node.hostname,node.architecture].filter(Boolean).join(" · ")||t("identityHidden"));setText("architecture",node.architecture);setText("kernel",node.kernel);setText("cores",cpu.logical_cores);
+    setText("load",cpu.load_average&&cpu.load_average.status==="ok"?[cpu.load_average.one,cpu.load_average.five,cpu.load_average.fifteen].map(v=>Number(v).toFixed(2)).join(" / "):null);
+    const cpuValue=cpu.usage&&cpu.usage.value;setText("cpu-value",cpuValue===null||cpuValue===undefined?t("warmingUp"):Number(cpuValue).toFixed(1)+"%");setText("cpu-detail",cpu.usage&&cpu.usage.status==="ok"?t("currentUtilization"):t("waitingForSample"));setMeter("cpu-meter",cpuValue);setGauge("cpu-gauge",cpuValue);
+    const memPct=mem.total_bytes?mem.used_bytes/mem.total_bytes*100:null;setText("memory-value",memPct===null?null:memPct.toFixed(1)+"%");setText("memory-detail",mem.total_bytes?formatBytes(mem.used_bytes)+" / "+formatBytes(mem.total_bytes):null);setMeter("memory-meter",memPct);setGauge("memory-gauge",memPct);
+    const diskPct=fs.usage_percent;setText("disk-value",diskPct===undefined||diskPct===null?null:Number(diskPct).toFixed(1)+"%");setText("disk-detail",fs.total_bytes?formatBytes(fs.used_bytes)+" / "+formatBytes(fs.total_bytes):null);setMeter("disk-meter",diskPct);setGauge("disk-gauge",diskPct);
+    setText("swap",mem.swap_total_bytes!==undefined?formatBytes(mem.swap_used_bytes)+" / "+formatBytes(mem.swap_total_bytes):null);setText("uptime-value",formatDuration(data.system&&data.system.uptime_seconds));
+    setText("network-interface",net.interface_label||t("primaryInterface"));setText("rx-rate",formatRate(rates.rx_mbps));setText("tx-rate",formatRate(rates.tx_mbps));setText("rx-total",formatBytes(counters.rx_bytes));setText("tx-total",formatBytes(counters.tx_bytes));updateHistory(rates);
+    setText("updated-at",data.collected_at?new Date(data.collected_at).toLocaleString(language):null);const age=data.collected_at?Math.max(0,Math.floor((Date.now()-new Date(data.collected_at).getTime())/1000)):null;setText("data-age",age===null?t("dataAgeUnavailable"):t("dataAge",{seconds:age}));byId("connection-dot").className="dot good";setText("connection-status",t("liveSnapshot"));
   }
-
-  function formatRate(value) {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Warming up";
-    return Number(value) < 1 ? (Number(value) * 1000).toFixed(0) + " Kbps" : Number(value).toFixed(2) + " Mbps";
-  }
-
-  function formatDuration(seconds) {
-    if (seconds === null || seconds === undefined) return "Unavailable";
-    let s = Math.max(0, Math.floor(seconds));
-    const days = Math.floor(s / 86400); s %= 86400;
-    const hours = Math.floor(s / 3600); s %= 3600;
-    const minutes = Math.floor(s / 60);
-    return days + "d " + hours + "h " + minutes + "m";
-  }
-
-  function setMeter(id, value) {
-    const el = byId(id);
-    const n = Number(value);
-    el.style.width = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) + "%" : "0%";
-  }
-
-  function setText(id, value) {
-    byId(id).textContent = value === null || value === undefined || value === "" ? "Unavailable" : String(value);
-  }
-
-  function render(data) {
-    const node = data.node || {};
-    const cpu = data.cpu || {};
-    const mem = data.memory || {};
-    const fs = data.filesystem || {};
-    const net = data.network || {};
-    const rates = net.rates || {};
-    const counters = net.counters || {};
-
-    setText("node-name", node.display_name || "VPS");
-    setText("node-meta", [node.hostname, node.architecture].filter(Boolean).join(" · ") || "Host identity hidden");
-    setText("architecture", node.architecture);
-    setText("kernel", node.kernel);
-    setText("cores", cpu.logical_cores);
-    setText("load", cpu.load_average && cpu.load_average.status === "ok"
-      ? [cpu.load_average.one, cpu.load_average.five, cpu.load_average.fifteen].map(v => Number(v).toFixed(2)).join(" / ")
-      : null);
-
-    const cpuValue = cpu.usage && cpu.usage.value;
-    setText("cpu-value", cpuValue === null || cpuValue === undefined ? "Warming up" : Number(cpuValue).toFixed(1) + "%");
-    setText("cpu-detail", cpu.usage && cpu.usage.status === "ok" ? "Current total utilization" : "Waiting for next sample");
-    setMeter("cpu-meter", cpuValue);
-
-    const memPct = mem.total_bytes ? mem.used_bytes / mem.total_bytes * 100 : null;
-    setText("memory-value", memPct === null ? null : memPct.toFixed(1) + "%");
-    setText("memory-detail", mem.total_bytes ? formatBytes(mem.used_bytes) + " / " + formatBytes(mem.total_bytes) : null);
-    setMeter("memory-meter", memPct);
-    setText("swap", mem.swap_total_bytes !== undefined ? formatBytes(mem.swap_used_bytes) + " / " + formatBytes(mem.swap_total_bytes) : null);
-
-    setText("disk-value", fs.usage_percent === undefined || fs.usage_percent === null ? null : Number(fs.usage_percent).toFixed(1) + "%");
-    setText("disk-detail", fs.total_bytes ? formatBytes(fs.used_bytes) + " / " + formatBytes(fs.total_bytes) : null);
-    setMeter("disk-meter", fs.usage_percent);
-    setText("uptime-value", formatDuration(data.system && data.system.uptime_seconds));
-
-    setText("network-interface", net.interface_label || "Primary interface");
-    setText("rx-rate", formatRate(rates.rx_mbps));
-    setText("tx-rate", formatRate(rates.tx_mbps));
-    setText("rx-total", "Total " + formatBytes(counters.rx_bytes));
-    setText("tx-total", "Total " + formatBytes(counters.tx_bytes));
-
-    setText("updated-at", data.collected_at ? new Date(data.collected_at).toLocaleString() : null);
-    const age = data.collected_at ? Math.max(0, Math.floor((Date.now() - new Date(data.collected_at).getTime()) / 1000)) : null;
-    setText("data-age", age === null ? "Data age: unavailable" : "Data age: " + age + "s");
-    byId("connection-dot").className = "dot good";
-    setText("connection-status", "Live snapshot");
-  }
-
-  async function refresh() {
-    try {
-      const response = await fetch(DATA_URL + "?_=" + Date.now(), { cache: "no-store", credentials: "omit" });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-      render(data);
-    } catch (error) {
-      byId("connection-dot").className = "dot bad";
-      setText("connection-status", "Data unavailable");
-    }
-  }
-
-  refresh();
-  window.setInterval(refresh, REFRESH_MS);
+  async function refresh(){try{const r=await fetch(DATA_URL+"?_="+Date.now(),{cache:"no-store",credentials:"omit"});if(!r.ok)throw new Error("HTTP "+r.status);render(await r.json());}catch(e){byId("connection-dot").className="dot bad";setText("connection-status",t("dataUnavailable"));}}
+  async function init(){let saved={language:"zh-CN",theme:"light",style:"rings"};try{for(const k of Object.keys(saved)){const v=localStorage.getItem(KEYS[k]);if(v)saved[k]=v;}}catch(_){}await setLanguage(saved.language,false);applyTheme(THEMES.includes(saved.theme)?saved.theme:"light",false);applyStyle(saved.style,false);
+    byId("language-select").addEventListener("change",e=>setLanguage(e.target.value));byId("theme-select").addEventListener("change",e=>applyTheme(e.target.value));byId("style-select").addEventListener("change",e=>applyStyle(e.target.value));systemTheme.addEventListener?.("change",()=>{if(byId("theme-select").value==="system")applyTheme("system",false);});byId("traffic-svg").addEventListener("pointermove",showChartTooltip);byId("traffic-svg").addEventListener("pointerleave",hideChartTooltip);await refresh();window.setInterval(refresh,REFRESH_MS);}
+  init();
 })();

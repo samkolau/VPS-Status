@@ -1,9 +1,9 @@
 [Unit]
-Description=Run VPS-Status collector every five seconds
+Description=Run VPS-Status collector every three seconds
 
 [Timer]
-OnBootSec=15s
-OnUnitActiveSec=5s
+OnBootSec=3s
+OnUnitActiveSec=3s
 AccuracySec=1s
 Unit=vps-status-collector.service
 
