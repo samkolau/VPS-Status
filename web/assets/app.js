@@ -3,7 +3,7 @@
 
   const DATA_URL = "./data/current.json";
   const LOCALE_URL = "./locales/";
-  const REFRESH_MS = 5000;
+  const REFRESH_MS = 3000;
   const LANGUAGE_KEY = "vps-status-language";
   const SUPPORTED_LANGUAGES = ["zh-CN", "en"];
   const byId = (id) => document.getElementById(id);
